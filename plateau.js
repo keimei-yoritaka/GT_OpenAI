@@ -1,7 +1,8 @@
 import * as T from 'three'
+import {mobile,lite,asset,jpeg} from './assets.js'
 
 // Project PLATEAU, Yokohama 2024. import_plateau.py extracts the textured LOD3 and fallback primitives.
-const {tiles,hidden}=await fetch('./plateau/manifest.json').then(r=>r.json())
+const {tiles,hidden}=lite?{tiles:[],hidden:[]}:await asset('./plateau/manifest.json','json')
 export const replaced=new Set(hidden)
 const entries=tiles.map(([min,max,count,w,h,level,detail],i)=>({
  level,detail,
@@ -27,34 +28,42 @@ function geometry(tile,bytes){
 let busy=true
 export const cityBusy=()=>busy
 export async function preloadCity(scene,renderer,progress){
- const res=await fetch('./plateau/drive.pack')
- if(!res.ok)throw Error('drive.pack '+res.status)
- const bytes=await res.arrayBuffer(), view=new DataView(bytes)
- if(view.getUint32(0,true)!==1||view.getUint32(4,true)!==entries.length)throw Error('PLATEAU cache version mismatch')
- let offset=8,index=0,done=0
- const compact=matchMedia('(pointer:coarse)').matches||(/AppleWebKit/.test(navigator.userAgent)&&!/(Chrome|Chromium|Edg)\//.test(navigator.userAgent))
- async function decode(){
-  while(index<entries.length){
-   const tile=entries[index++]
-   const gsize=view.getUint32(offset,true),size=view.getUint32(offset+4,true)
-   offset+=8
-   const g=geometry(tile,bytes.slice(offset,offset+gsize))
-   offset+=gsize
-   const blob=new Blob([new Uint8Array(bytes,offset,size)],{type:'image/jpeg'})
-   offset=(offset+size+3)&~3
-   const options=compact?{resizeWidth:Math.min(tile.w,tile.detail?640:448,Math.max(160,tile.w/6|0))}:{}
-   const image=await createImageBitmap(blob,options)
-   const map=new T.Texture(image)
-   map.colorSpace=T.SRGBColorSpace;map.flipY=false;map.needsUpdate=true;map.anisotropy=2
-   renderer.initTexture(map)
-   const mesh=new T.Mesh(g,new T.MeshLambertMaterial({map,side:T.DoubleSide}))
-   mesh.castShadow=true;mesh.receiveShadow=true
-   mesh.userData.lod3=tile.detail;mesh.layers.enable(1);scene.add(mesh)
-   tile.mesh=mesh
-   progress(++done/entries.length)
+ if(lite){busy=false;return}
+ const sizes=mobile?await asset('./mobile/index.json','json'):[null]
+ let index=0,done=0
+ for(let part=0;part<sizes.length;part++){
+  const path=mobile?'./mobile/buildings-'+part+'.bin':'./plateau/drive.pack'
+  const bytes=await asset(path,'arrayBuffer',sizes[part])
+  const view=new DataView(bytes)
+  const end=index+view.getUint32(4,true)
+  if(view.getUint32(0,true)!==1||end>entries.length)throw Error(path+' / 建物データの形式が違います')
+  let offset=8
+  async function decode(){
+   while(index<end){
+    const tile=entries[index++]
+    const gsize=view.getUint32(offset,true),size=view.getUint32(offset+4,true)
+    offset+=8
+    if(offset+gsize+size>bytes.byteLength)throw Error(path+' / 建物データが不完全です')
+    const g=geometry(tile,bytes.slice(offset,offset+gsize))
+    offset+=gsize
+    const blob=new Blob([new Uint8Array(bytes,offset,size)],{type:'image/jpeg'})
+    offset=(offset+size+3)&~3
+    const compact=!mobile&&/AppleWebKit/.test(navigator.userAgent)&&!/(Chrome|Chromium|Edg)\//.test(navigator.userAgent)
+    const options=compact?{resizeWidth:Math.min(tile.w,tile.detail?640:448,Math.max(160,tile.w/6|0))}:{}
+    const image=await jpeg(blob,options)
+    const map=new T.Texture(image)
+    map.colorSpace=T.SRGBColorSpace;map.flipY=false;map.needsUpdate=true;map.anisotropy=2
+    renderer.initTexture(map)
+    const mesh=new T.Mesh(g,new T.MeshLambertMaterial({map,side:T.DoubleSide}))
+    mesh.castShadow=true;mesh.receiveShadow=true
+    mesh.userData.lod3=tile.detail;mesh.layers.enable(1);scene.add(mesh)
+    tile.mesh=mesh
+    progress(++done/entries.length)
+   }
   }
+  await Promise.all(Array.from({length:mobile?1:4},decode))
  }
- await Promise.all([decode(),decode(),decode(),decode()])
+ if(done!==entries.length)throw Error('建物データの件数が一致しません')
  busy=false
 }
 const last=new T.Vector3(Infinity,0,0)

@@ -1,3 +1,4 @@
+import {mobile,lite} from './assets.js'
 import {preloadSurvey,updateSurvey,aerial} from './survey.js'
 import {reflections} from './reflections.js'
 import {harbor} from "./harbor.js"
@@ -7,8 +8,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 const $=id=>document.getElementById(id), V=(...a)=>new T.Vector3(...a),pi=Math.PI
 const webkit=/AppleWebKit/.test(navigator.userAgent)&&!/(Chrome|Chromium|Edg)\//.test(navigator.userAgent)
 let resolution=1
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.1,640),renderer=new T.WebGLRenderer({canvas:$('scene'),antialias:true})
-function resize(){renderer.setPixelRatio(resolution*Math.min(devicePixelRatio,webkit?1:1.25,Math.sqrt((webkit?1400000:2100000)/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.1,640),renderer=new T.WebGLRenderer({canvas:$('scene'),antialias:!mobile})
+function resize(){renderer.setPixelRatio(resolution*Math.min(devicePixelRatio,webkit?1:1.25,Math.sqrt((mobile?850000:webkit?1400000:2100000)/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 onresize=resize;resize()
 scene.fog=new T.FogExp2(0xc0d5e7,.00175)
 scene.add(new T.HemisphereLight(0xfffbff,0xb7c4d2,1.67))
@@ -32,7 +33,8 @@ let glass=[facade('#97a6af','#334e6a'),facade('#516379','#18324c'),facade('#dac6
 import {build,data,nearest,streets} from './world.js'
 const waterMesh=build(scene,{surface:lit(0xffffff,{map:asphalt}),water:lit(0x428293),parks:lit(0x738c52),roof:lit(0x96928e),white:lit(white),yellow:lit(0xffbd3b),curb:lit(0xbbb6a8),glass,brick})
 box(0,-.64,0,5800,1,5800,0x838382)
-const ortho=await aerial(scene,texture)
+const ortho=lite?null:await aerial(scene,texture)
+if(lite)$('source').textContent='軽量版 · OSM'
 let wheel=new T.Group();wheel.position.set(160,57,-429);wheel.scale.setScalar(1.48);wheel.rotation.y=-.58;city.add(wheel)
 for(let k of [-1,1]){
 for(let x of [-17,17])rod(V(x,-42,k*8),V(0,0,k*3),1,white,wheel)
@@ -94,12 +96,12 @@ mesh(new T.PlaneGeometry(1.45,.62),flat(0x739aaa,{transparent:true,opacity:.38,s
 mesh(new T.PlaneGeometry(3.55,6),flat(0x090512,{transparent:true,map:texture(256,256,c=>{c.filter='blur(12px)';c.fillRect(51,42,154,176)})}),-.12,.035/carScale,.13,car).rotation.x=-pi/2
 import {streetscape} from './streetscape.js'
 streetscape(scene,texture,rnd)
-renderer.shadowMap.enabled=true
+renderer.shadowMap.enabled=!lite
 renderer.shadowMap.autoUpdate=false
 renderer.shadowMap.type=T.PCFShadowMap
 sun.castShadow=true;scene.add(sun.target)
 Object.assign(sun.shadow.camera,{left:-72,right:72,top:72,bottom:-72,near:1,far:520})
-sun.shadow.mapSize.set(1024,1024)
+sun.shadow.mapSize.setScalar(mobile?512:1024)
 sun.shadow.bias=-.00008;sun.shadow.normalBias=.04
 car.traverse(o=>{if(o.isMesh && !o.material.transparent){o.receiveShadow=true}})
 let x,z,speed=0,steer=0,angle=0,trip=0,paused=false,view=0,keys={},expanded=false
@@ -116,10 +118,11 @@ reset()
 const bar=document.querySelector('#boot progress')
 function progress(value,label){
  bar.value=Math.round(value)
- $('loading').textContent=label+'　'+bar.value+'%'
+ $('loading').textContent=(mobile&&!lite?'モバイル版 · ':'')+label+'　'+bar.value+'%'
 }
 progress(10,'道路設備を展開中')
 await preloadSurvey(scene,n=>progress(10+15*n,'道路設備を展開中'))
+progress(25,'建物を展開中')
 await preloadCity(scene,renderer,n=>progress(25+70*n,'建物を展開中'))
 progress(96,'描画を準備中')
 
@@ -198,7 +201,7 @@ if(hit){trip+=Math.hypot(x-nx,z-nz);x=nx;z=nz}
 brake.color.set(down?0xffdf98:0xff2717)
 }
 const atlas=document.createElement('canvas')
-const mapRatio=webkit?.5:1
+const mapRatio=mobile?.375:webkit?.5:1
 atlas.width=2800*mapRatio;atlas.height=3300*mapRatio
 const pen=atlas.getContext('2d')
 pen.scale(mapRatio,mapRatio);pen.translate(1400,1650)
@@ -209,7 +212,7 @@ for(const [layer,color] of [[data.water,'#165575'],[data.parks,'#36605b'],[data.
  for(const rings of layer){pen.beginPath();rings.forEach(trace);pen.fill('evenodd')}
 }
 pen.globalAlpha=.45
-pen.drawImage(ortho.canvas,ortho.x,ortho.z,ortho.w,ortho.h)
+if(ortho)pen.drawImage(ortho.canvas,ortho.x,ortho.z,ortho.w,ortho.h)
 pen.globalAlpha=1
 pen.lineCap='round'
 for(const [path,r,name] of data.roads){
@@ -279,6 +282,7 @@ for(let i=0;i<=40;i++){let a=pi*(.8+i*.035);arc(i/5,i/5+.012,'white',i%5?9:22,20
 label(speed<0?'R':gear,0,-53,60,'#ff4839');label(Math.round(km),-6,61,132);label('km/h',0,104,32);label('×1000 RPM',0,157,21);c.restore()
 }
 // A tiny offscreen pass uploads static vertex buffers across the entire area before driving.
+if(!mobile){
 const warmTarget=new T.WebGLRenderTarget(4,4)
 const culled=[]
 scene.traverse(o=>{if(o.isMesh&&o.frustumCulled){culled.push(o);o.frustumCulled=false}})
@@ -287,6 +291,7 @@ renderer.render(scene,camera)
 renderer.setRenderTarget(null)
 warmTarget.dispose()
 for(const o of culled)o.frustumCulled=true
+}
 const reflect=reflections(scene,renderer,sky,sun,car,red,waterMesh,texture)
 let last=performance.now(),lastHud=-Infinity,first=true
 // Ease GPU load if the browser consistently misses frames. Avoid oscillating on individual stalls.
@@ -322,6 +327,6 @@ if(sun.target.position.distanceToSquared(car.position)>144||first){
  renderer.shadowMap.needsUpdate=true
 }
 renderer.render(scene,camera)
-if(first){first=false;$('boot').hidden=true;last=performance.now()}
+if(first){first=false;if(!$('boot').querySelector('button'))$('boot').hidden=true;last=performance.now()}
 requestAnimationFrame(frame)}
 requestAnimationFrame(frame)

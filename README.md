@@ -2,7 +2,7 @@
 
 **[▶ ブラウザでプレイ](https://keimei-yoritaka.github.io/GT_OpenAI/)**
 
-横浜のみなとみらい・関内を走る3Dフリードライブです。初回は約70 MBの走行データを読み込みます。進捗バーが消えたら、↑キーまたは画面の「加速」で出発できます。
+横浜のみなとみらい・関内を走る3Dフリードライブです。初回はPCで約70 MB、モバイル版では約37 MBの走行データを読み込みます。進捗バーが消えたら、↑キーまたは画面の「加速」で出発できます。
 
 ![みなと大通りの走行画面](preview.png)
 
@@ -54,3 +54,11 @@ Safari では建物画像とミニマップ用の画像を小さくし、描画�
 
 - 開発サーバーの起動後、Playwright の WebKit 環境で `RUNS=5 node endurance.mjs` を実行すると、キーと画面ボタンを使って12秒間の加速を5回検証する。
 - macOS の `node safari-run.mjs` はローカルの専用テストページを Safari で開き、合成キー入力で加速を確認する。Safari のウィンドウを前面に保つ。別の画面へ切り替えるとテストは中断する。
+
+## iPad とモバイル端末
+
+[モバイル版](https://keimei-yoritaka.github.io/GT_OpenAI/?mobile=1) では建物を17個のファイルに分け、順番に読み込む。航空写真は縮小版を使用し、道路設備は同梱の JavaScript ライブラリで展開する。走行開始後は追加の地図ダウンロードを行わない。
+
+起動できない場合はエラー画面の処理段階と詳細を確認し、再読み込みを試すか、[軽量版](https://keimei-yoritaka.github.io/GT_OpenAI/?lite=1) を選択する。軽量版は OSM の道路と簡易建物で走行でき、PLATEAU の建物・都市設備と航空写真を読み込まない。
+
+建物の再生成時は `python3 pack_drive.py` のあとに `python3 pack_mobile.py` を実行し、public/mobile も更新する。WebKit のテストは `node ipad-test.mjs` で実行する。環境変数 URL で接続先を変更できる。LEGACY=1 はブラウザの圧縮・画像展開 API がないケース、FAIL=1 は通信エラーからの軽量版起動を検証する。

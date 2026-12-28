@@ -1,7 +1,8 @@
+import {asset} from './assets.js'
 import {surveyed} from './survey.js'
 import {replaced} from './plateau.js'
 import * as T from 'three'
-export const data=await fetch('./yokohama.json').then(r=>r.json())
+export const data=await asset('./yokohama.json','json')
 const grid=new Map()
 const cell=(x,z)=>Math.floor(x/40)*1000+Math.floor(z/40)
 export function eachPair(points,fn){
