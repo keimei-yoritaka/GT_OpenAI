@@ -1,0 +1,34 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="data:,"><title>Yokohama Rush — みなとみらい・関内</title>
+<style>
+[data-k]{-webkit-touch-callout:none;-webkit-user-select:none}*{box-sizing:border-box;user-select:none;touch-action:none}body{margin:0;overflow:hidden;background:#273347;color:white;font-family:Arial,"Hiragino Sans",sans-serif;font-variant-numeric:tabular-nums}#scene,#shade{position:fixed;inset:0}#shade{background:linear-gradient(#06172d55,transparent 29%,transparent 68%,#060d19a1);pointer-events:none}
+header,footer,#right,#dash,#msg,#pad{position:absolute;z-index:2;text-shadow:0 2px 6px #06132177}header{top:4vh;left:3vw}h1{font-size:clamp(19px,2vw,32px);font-style:italic;font-weight:1000;letter-spacing:-1px;margin:0}i{color:#ff493e}h1:before{content:'';display:inline-block;width:.32em;height:.77em;background:#ff4136;transform:skew(-25deg);box-shadow:.44em 0 #fff;margin-right:.8em}small{font-size:12px;letter-spacing:2px;font-weight:bold}section{margin-top:22px;border-left:3px solid #ff4438;padding:10px 22px 10px 14px;background:linear-gradient(100deg,#0b182bd9,#0b182b80,transparent);width:245px}
+b{font-size:13px;letter-spacing:1.5px}#time{font:bold italic 32px Arial;display:block;margin:3px 0}#best{font-size:14px;margin-left:12px}#right{right:3vw;top:4vh;text-align:right}button,kbd{border:1px solid #ffffff75;background:#14233680;color:white;border-radius:5px;font:bold 13px Arial;padding:7px 10px;cursor:pointer}button:hover,button:active{background:#ee4236}#map{display:block;width:clamp(148px,16vw,235px);filter:drop-shadow(0 2px 4px #15223799);margin-top:10px}
+footer{left:3vw;bottom:5vh;font-size:12px;font-weight:bold}kbd{display:inline-block;padding:4px 7px;margin:0 3px}footer span{margin-right:12px}#dash{right:2vw;bottom:1vh;width:clamp(210px,22vw,325px)}
+#msg{top:26%;width:100%;text-align:center;font-size:24px;font-weight:bold;font-style:italic;pointer-events:none}#msg span{padding:12px 35px;background:#09182dcc;border-bottom:3px solid #ff4334}#pad{display:none}
+@media(pointer:coarse),(max-width:760px){footer{display:none}#pad{display:flex;bottom:3vh;left:3vw;right:3vw;gap:8px}#pad button{padding:16px;font-size:18px}#dash{bottom:13vh;width:150px}#map{width:120px}section{margin-top:8px;padding:4px 8px;width:158px}#time{font-size:22px}small,b{font-size:10px}}
+
+#street{display:block;font-size:19px;margin:6px 0}#map{cursor:zoom-in;border:1px solid #ffffff66;border-radius:10px;margin-left:auto}a{color:white;font-size:11px;text-decoration:none;background:#132438aa;padding:3px}#hint{display:none}
+.expanded #right{inset:0;background:#081626dc;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:10}
+.expanded #map{width:min(94vw,max(110px,calc(84vh - 136px)));height:auto;cursor:crosshair;margin:6px auto}
+.expanded #hint{display:block;font-size:14px}.expanded #full{margin-bottom:6px}
+.expanded #right > button:not(#full){display:none}
+@media(max-width:680px){#right{max-width:152px}.expanded #right{max-width:none}button{font-size:11px;padding:5px}#street{font-size:14px}h1{font-size:15px}#right a{font-size:9px}}
+#spots{display:none}.expanded #spots{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:6px auto 10px}
+.expanded #right br{display:none}
+#boot{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:linear-gradient(150deg,#1e3853,#070d18);z-index:20}#boot[hidden]{display:none}#boot progress{width:min(65vw,330px);height:7px;accent-color:#ff493e;margin:20px 0 12px}#boot small{letter-spacing:.08em}
+</style>
+<div id="boot"><h1>YOKOHAMA <i>RUSH</i></h1><progress max="100" value="0"></progress><small id="loading">地図と航空写真を準備中</small></div>
+<canvas id="scene"></canvas><div id="shade"></div>
+<header><h1>YOKOHAMA <i>RUSH</i></h1><small>みなとみらい ・ 関内</small>
+<section><b>FREE DRIVE</b><strong id="street"></strong><small>TRIP</small> <b id="trip"></b></section></header>
+<div id="right"><button id="full">地図 M</button> <button id="flip">Uターン</button> <button id="sound" aria-label="エンジン音">音 OFF</button> <button id="cam" aria-label="視点切替">視点</button> <button id="pause" aria-label="一時停止">Ⅱ</button><div id="spots"><button data-place="557,531">みなと大通り</button><button data-place="73,-688">観覧車方面</button><button data-place="178,-482">国際橋</button><button data-place="152,288">馬車道</button><button data-place="663,574">日本大通り</button></div><div id="hint">地図を押して最寄りの道路から出発</div><canvas id="map" width="500" height="390"></canvas><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><br><a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院 オルソ画像</a><br><a id="source" title="国土交通省 3D都市モデル（Project PLATEAU）横浜市（2024年度）を加工して作成" href="https://www.geospatial.jp/ckan/dataset/plateau-14100-yokohama-shi-2024" target="_blank" rel="noopener">PLATEAU 横浜市 2024</a></div>
+<canvas id="dash" width="600" height="490"></canvas><div id="msg"></div>
+<footer><span><kbd>↑</kbd>加速</span><span><kbd>↓</kbd>ブレーキ / 後退</span><span><kbd>←</kbd><kbd>→</kbd>ステアリング</span><span><kbd>C</kbd>視点</span><span><kbd>R</kbd>出発地点へ</span></footer>
+<div id="pad"><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button><button style="margin-left:auto" data-k="ArrowDown">減速</button><button data-k="ArrowUp">加速</button></div>
+<script type="module">
+import('/main.js').catch(e=>{
+ console.error(e)
+ document.querySelector('#boot').innerHTML='<p>走行データを読み込めませんでした</p><button>再読み込み</button>'
+ document.querySelector('#boot button').onclick=()=>location.reload()
+})
+</script></html>
