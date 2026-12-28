@@ -108,8 +108,9 @@ car.traverse(o=>{if(o.isMesh && !o.material.transparent){o.receiveShadow=true}})
 let x,z,speed=0,steer=0,angle=0,trip=0,paused=false,view=0,keys={},expanded=false
 const clamp=T.MathUtils.clamp
 const fingers=new Map()
+const touchDrive=mobile||navigator.maxTouchPoints>0
 const stick=installJoystick({
- enabled:mobile||navigator.maxTouchPoints>0,
+ enabled:touchDrive,
  blocked:()=>paused||expanded||!$('boot').hidden,
  velocity:()=>speed,
  resetInputs:clearInput
@@ -155,8 +156,17 @@ if(e.code==='KeyU')turnAround()
 if(e.code==='KeyR'){if(paused)toggle();reset()}
 if(['Escape','KeyP','Space'].includes(e.code)){e.preventDefault();toggle()}}
 onkeyup=e=>keys[e.code]=false
-onblur=()=>{clearInput();if(!paused&&!expanded&&speed)toggle()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)onblur()})
+function suspendDrive(){
+ if(!paused&&!expanded&&speed)toggle()
+ else clearInput()
+}
+window.addEventListener('blur',()=>{
+ // A visible touch page can lose focus without losing the captured pointer.
+ if(touchDrive&&!document.hidden){keys={};return}
+ suspendDrive()
+})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendDrive()})
+window.addEventListener('pagehide',suspendDrive)
 for(const button of document.querySelectorAll('[data-k]')){
  button.oncontextmenu=e=>e.preventDefault()
  button.onpointerdown=e=>{
