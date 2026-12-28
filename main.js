@@ -1,3 +1,4 @@
+import {traffic} from './traffic.js'
 import {installJoystick} from './joystick.js'
 import {mobile,lite} from './assets.js'
 import {preloadSurvey,updateSurvey,aerial} from './survey.js'
@@ -115,11 +116,13 @@ const stick=installJoystick({
  velocity:()=>speed,
  resetInputs:clearInput
 })
+const fleet=new URLSearchParams(location.search).get('traffic')==='0'?null:traffic(scene,data.roads,mobile)
 let start=[557,531]
 function reset(){
  const {road,px,pz}=nearest(...start,true)
  x=px;z=pz;angle=Math.atan2(road.u,-road.v)
  speed=steer=trip=0
+ fleet?.reset(x,z,angle)
  clearInput()
 }
 reset()
@@ -326,10 +329,14 @@ function frame(now){
    samples=elapsed=0
   }
  }
-if(!paused&&!expanded)while(dt>0){drive(Math.min(dt,.01));dt-=.01}
+if(!paused&&!expanded){
+ const elapsedSeconds=dt
+ while(dt>0){drive(Math.min(dt,.01));dt-=.01}
+ fleet?.update(elapsedSeconds,x,z,angle,speed)
+}
 const stationary=car.position.x===x&&car.position.z===z&&car.rotation.y===-angle&&view===previousView
  if(now-lastHud>=30||first){hud();lastHud=now}
- if(!first&&stationary&&now-lastDraw<(paused||expanded?500:95)){
+ if(!first&&stationary&&now-lastDraw<(paused||expanded?500:fleet?30:95)){
   requestAnimationFrame(frame);return
  }
  lastDraw=now;previousView=view

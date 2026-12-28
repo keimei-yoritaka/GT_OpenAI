@@ -6,6 +6,14 @@
 
 ![みなと大通りの走行画面](preview.png)
 
+## 一般車と対向車
+
+OpenStreetMap の道路形状と一方通行の情報を使って、セダンとミニバンが左側通行で走る。交差点では同じ通りの直進を優先し、前方に車がいると減速する。信号との連動や自車との衝突判定はなく、接触時には一般車が透ける。交通量はゲーム内で生成している。
+
+モバイル版は周囲に最大16台、PC版は最大30台を配置する。一般車用の追加データ通信はない。[一般車なしのモバイル版](https://keimei-yoritaka.github.io/GT_OpenAI/?mobile=1&traffic=0) でも走行できる。
+
+`node traffic-test.mjs` で道路の向き、対向車、5地点で各60秒の交通を検証する。ローカル起動中に `URL='http://localhost:5173/?mobile=1' node bench.mjs` を実行すると、Chrome でモバイル版を計測できる。
+
 ## ローカルでの起動と公開
 
 GitHub Actions が `main` へのプッシュ時にビルドし、GitHub Pages に自動公開します。

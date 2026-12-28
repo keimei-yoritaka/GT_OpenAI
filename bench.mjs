@@ -28,12 +28,12 @@ try{
   window.cruise=()=>{speed=18;keys.ArrowUp=true}
   `})
  })
- await p.goto('http://localhost:5173')
+ await p.goto(process.env.URL||'http://localhost:5173')
  await p.waitForFunction(()=>window.stats&&document.getElementById("source").textContent.endsWith("2024"),null,{timeout:90000})
  async function report(stage){
   const [samples,gpu,trip]=await p.evaluate(()=>window.stats())
   const times=samples.map(s=>s[0]).sort((a,b)=>a-b)
-  console.log(stage,{elapsed:Date.now()-start,requests:loads,meters:Math.round(trip),frames:samples.length,medianMs:times[Math.floor(times.length/2)],p95Ms:times[Math.floor(times.length*.95)],gpu})
+  console.log(stage,{elapsed:Date.now()-start,requests:loads,meters:Math.round(trip),drawCalls:Math.round(samples.reduce((sum,s)=>sum+s[1],0)/samples.length),frames:samples.length,medianMs:times[Math.floor(times.length/2)],p95Ms:times[Math.floor(times.length*.95)],gpu})
   if(stage==='drive'){assert.equal(loads,0);assert.ok(trip>10)}
   loads=0
  }
