@@ -1,7 +1,7 @@
 import * as T from 'three'
 
 // Project PLATEAU, Yokohama 2024. import_plateau.py extracts the textured LOD3 and fallback primitives.
-const {tiles,hidden}=await fetch('/plateau/manifest.json').then(r=>r.json())
+const {tiles,hidden}=await fetch('./plateau/manifest.json').then(r=>r.json())
 export const replaced=new Set(hidden)
 const entries=tiles.map(([min,max,count,w,h,level,detail],i)=>({
  level,detail,
@@ -27,7 +27,7 @@ function geometry(tile,bytes){
 let busy=true
 export const cityBusy=()=>busy
 export async function preloadCity(scene,renderer,progress){
- const res=await fetch('/plateau/drive.pack')
+ const res=await fetch('./plateau/drive.pack')
  if(!res.ok)throw Error('drive.pack '+res.status)
  const bytes=await res.arrayBuffer(), view=new DataView(bytes)
  if(view.getUint32(0,true)!==1||view.getUint32(4,true)!==entries.length)throw Error('PLATEAU cache version mismatch')

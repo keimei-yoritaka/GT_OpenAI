@@ -1,0 +1,46 @@
+name: Publish Yokohama Rush
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # Only ship the packed city, not the individual source images and geometry.
+      - name: Stage playable files
+        run: |
+          mkdir -p site/plateau
+          cp -R dist/index.html dist/assets dist/ortho dist/yokohama.json site/
+          cp -R dist/plateau/{manifest.json,drive.pack,streets} site/plateau/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v4

@@ -1,6 +1,6 @@
 import * as T from 'three'
 
-const {blocks,trees,coverage}=await fetch('/plateau/streets/index.json').then(r=>r.json())
+const {blocks,trees,coverage}=await fetch('./plateau/streets/index.json').then(r=>r.json())
 const cells=new Set(coverage)
 export const surveyed=(x,z)=>cells.has(Math.round(x/5)*1000+Math.round(z/5))
 export const planted=trees
@@ -9,7 +9,7 @@ const streetMaterial=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleS
 const linear=Array.from({length:256},(_,i)=>Math.round(255*T.ColorManagement.toWorkingColorSpace(new T.Color(i/255,0,0),T.SRGBColorSpace).r))
 async function load(chunk,scene){
  const {x,z}=chunk
- const response=await fetch('/plateau/streets/'+x+'_'+z+'.gz')
+ const response=await fetch('./plateau/streets/'+x+'_'+z+'.gz')
  if(!response.ok)throw Error(response.status)
  const buffer=await response.arrayBuffer()
  const bytes=new Uint8Array(buffer)[0]===31
@@ -51,7 +51,7 @@ export function updateSurvey(scene,pos){
 
 // The footprint is small enough for a single atlas. Keep original Web Mercator tile boundaries.
 export async function aerial(scene,texture){
- const list=await fetch('/ortho/index.json').then(r=>r.json())
+ const list=await fetch('./ortho/index.json').then(r=>r.json())
  const canvas=document.createElement('canvas')
  canvas.width=13*256;canvas.height=15*256
  const ctx=canvas.getContext('2d')
@@ -67,7 +67,7 @@ export async function aerial(scene,texture){
  let cursor=0
  async function fill(){
   while(cursor<list.length){
-   const i=cursor++,bitmap=await createImageBitmap(await (await fetch('/ortho/'+list[i][0])).blob())
+   const i=cursor++,bitmap=await createImageBitmap(await (await fetch('./ortho/'+list[i][0])).blob())
    ctx.drawImage(bitmap,Math.floor(i/15)*256,i%15*256);bitmap.close()
   }
  }

@@ -1,5 +1,15 @@
 # Yokohama Rush
 
+**[▶ ブラウザでプレイ](https://keimei-yoritaka.github.io/GT_OpenAI/)**
+
+横浜のみなとみらい・関内を走る3Dフリードライブです。初回は約70 MBの走行データを読み込みます。進捗バーが消えたら、↑キーまたは画面の「加速」で出発できます。
+
+![みなと大通りの走行画面](preview.png)
+
+## ローカルでの起動と公開
+
+GitHub Actions が `main` へのプッシュ時にビルドし、GitHub Pages に自動公開します。
+
 `npm install` 後に `npm run dev` で起動。Chrome がある環境ではサーバーを起動した状態で `npm test` を実行すると、加速、地図移動、Uターン、リセット、交差点の3方向のテストを実行し、preview.png を更新する。配布用は `npm run build`。
 
 矢印または WASD で運転。M で全体図を開き、クリックすると最寄りの道路に移動する。U で反転、R で選択した出発地点に戻る。C で視点切替、P で一時停止。
