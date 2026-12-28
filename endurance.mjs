@@ -27,6 +27,7 @@ try{
  await p.waitForFunction(()=>window.ready&&document.querySelector('#boot').hidden,null,{timeout:60000})
  console.log(await p.evaluate(()=>[navigator.userAgent,window.snapshot()]))
  const b=p.locator('[data-k="ArrowUp"]')
+ if(await p.locator('body.oneFinger').count())await p.locator('#controls').click()
  if(!await b.isVisible())await p.addStyleTag({content:'#pad{display:flex;bottom:0;left:0}'})
  const rect=await b.boundingBox()
  assert.ok(rect)

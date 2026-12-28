@@ -1,3 +1,4 @@
+import {installJoystick} from './joystick.js'
 import {mobile,lite} from './assets.js'
 import {preloadSurvey,updateSurvey,aerial} from './survey.js'
 import {reflections} from './reflections.js'
@@ -107,6 +108,12 @@ car.traverse(o=>{if(o.isMesh && !o.material.transparent){o.receiveShadow=true}})
 let x,z,speed=0,steer=0,angle=0,trip=0,paused=false,view=0,keys={},expanded=false
 const clamp=T.MathUtils.clamp
 const fingers=new Map()
+const stick=installJoystick({
+ enabled:mobile||navigator.maxTouchPoints>0,
+ blocked:()=>paused||expanded||!$('boot').hidden,
+ velocity:()=>speed,
+ resetInputs:clearInput
+})
 let start=[557,531]
 function reset(){
  const {road,px,pz}=nearest(...start,true)
@@ -126,13 +133,13 @@ progress(25,'建物を展開中')
 await preloadCity(scene,renderer,n=>progress(25+70*n,'建物を展開中'))
 progress(96,'描画を準備中')
 
-function clearInput(){keys={};fingers.clear()}
+function clearInput(){keys={};fingers.clear();stick.clear()}
 function pressed(code){
  if(keys[code])return true
  for(const key of fingers.values())if(key===code)return true
  return false
 }
-function turnAround(){angle+=pi;speed=steer=0}
+function turnAround(){clearInput();angle+=pi;speed=steer=0}
 function toggle(){clearInput();paused=!paused;$('pause').textContent=paused?'▶':'Ⅱ';$('msg').innerHTML=paused?'<span>PAUSED</span>':''}
 $('cam').onclick=()=>view=(view+1)%3
 $('pause').onclick=toggle
@@ -163,10 +170,13 @@ for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>
 let ctx,gain,osc
 $('sound').onclick=()=>{if(!ctx){ctx=new AudioContext();gain=ctx.createGain();gain.gain.value=0;osc=ctx.createOscillator();osc.type='triangle';osc.connect(gain).connect(ctx.destination);osc.start()}let on=$('sound').textContent==='音 OFF';$('sound').textContent=on?'音 ON':'音 OFF';gain.gain.setTargetAtTime(on?.13:0,ctx.currentTime,.04)}
 function drive(dt){
-let gas=pressed("ArrowUp")||keys.KeyW,down=pressed("ArrowDown")||keys.KeyS
-let turn=Number(!!(pressed("ArrowRight")||keys.KeyD))-Number(!!(pressed("ArrowLeft")||keys.KeyA))
+const {pedal,turn:analog,stopOnly}=stick.input
+const gas=pressed('ArrowUp')||keys.KeyW?1:Math.max(0,pedal)
+const down=pressed('ArrowDown')||keys.KeyS?1:Math.max(0,-pedal)
+const turn=clamp(analog+Number(!!(pressed('ArrowRight')||keys.KeyD))-Number(!!(pressed('ArrowLeft')||keys.KeyA)),-1,1)
 steer+=(turn-steer)*(1-Math.exp(-dt*7))
-speed+=dt*((gas?(speed<0?12:7.6):down?(speed>0?-13:-4):0)-.002*speed*Math.abs(speed))
+speed+=dt*((gas?gas*(speed<0?12:7.6):down?down*(speed>0?-13:-4):0)-.002*speed*Math.abs(speed))
+if(stopOnly&&down&&speed<0)speed=0
 if(!gas&&!down)speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-dt*1.35)
 speed=clamp(speed,-9,58)
 // Free heading, with speed-sensitive steering and a soft curb response.
